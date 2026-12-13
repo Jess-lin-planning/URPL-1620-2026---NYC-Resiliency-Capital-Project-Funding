@@ -221,7 +221,7 @@ group_by (flood_group, omb_category) |>
 write.csv(cpdb_table, "cleaned_table.csv")
 write.csv(cpdb_final, "Table for QGIS.csv")
 
-# 7. plotting a bar graph to map out how much as been spent and what is the planned commitments
+# 7. plotting a bar graph to map out how much as been spent and what are commitments
 cp_chart <- cpdb_table |> 
   select(
     omb_category,
@@ -324,8 +324,8 @@ poly_plot <- ggplot(
     )
   ) +
   labs(
-    title    = "An Overwhelming Amount of Capital Funding for Resiliency Can't be Mapped",
-    subtitle = "4-year planned commitments by CPDB spatial geometry type (FY2026 Exec CPDB)",
+    title    = "Half of Resiliency-related Capital Funding Can't be Traced on a Map",
+    subtitle = "Tracking FY26 Capital Funding By What is Mappable and What isn't Mappable",
     x        = NULL,
     y        = "Committed Funding ($ Millions)",
     fill     = NULL,
@@ -345,3 +345,17 @@ poly_plot <- ggplot(
   )
 
 print(poly_plot)
+
+#9. Quantifying how much funding can't be tracked
+tracking_summary <- cpdb_final |>
+  mutate(
+    tracking_status = if_else(spatial_type == "Unmapped Funding", "Untracked (Unmapped)", "Tracked (Mapped: Poly + Pts)")
+  ) |>
+  group_by(tracking_status) |>
+  summarise(
+    projects = n(),
+    pct_projects = round(n() / nrow(cpdb_final) * 100, 1),
+    committed_M = round(sum(commit_total, na.rm = TRUE) / 1e6, 1),
+    pct_committed = round(sum(commit_total, na.rm = TRUE) / sum(cpdb_final$commit_total, na.rm = TRUE) * 100, 1),
+    .groups = "drop"
+  )
